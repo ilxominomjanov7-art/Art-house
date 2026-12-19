@@ -1,0 +1,30 @@
+name: voice-clone
+on:
+  push:
+    branches: [claude/project-thread-sz1aq7]
+    paths: ['reels/voice/in/**', '.github/workflows/voice-clone.yml', 'reels/voice/run.sh']
+permissions:
+  contents: write
+jobs:
+  vc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.10' }
+      - name: Install Seed-VC
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          git clone --depth 1 https://github.com/Plachtaa/seed-vc /tmp/seed-vc
+          pip install -q torch==2.4.0 torchaudio==2.4.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q scipy==1.13.1 librosa==0.10.2 "huggingface-hub>=0.28.1" munch==4.0.0 einops==0.8.0 descript-audio-codec==1.0.0 pydub==0.25.1 transformers==4.46.3 soundfile==0.12.1 numpy==1.26.4 hydra-core==1.3.2 pyyaml python-dotenv accelerate
+      - name: Convert
+        run: bash reels/voice/run.sh
+      - name: Commit result
+        run: |
+          git config user.name "voice-bot"; git config user.email "actions@users.noreply.github.com"
+          git add reels/voice/out
+          git commit -m "Ovoz klon natijasi" || true
+          git pull --rebase -q origin claude/project-thread-sz1aq7 || true
+          git push origin HEAD:claude/project-thread-sz1aq7
